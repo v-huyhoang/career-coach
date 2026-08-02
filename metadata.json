@@ -1,0 +1,6 @@
+{
+  "name": "Mạng lưới Cảnh báo Lừa đảo",
+  "description": "Hệ thống phát hiện cụm lừa đảo thời gian thực và tra cứu rủi ro số điện thoại",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

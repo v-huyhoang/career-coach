@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'pdf_worker' => [
+        'url' => env('PDF_WORKER_URL', 'http://localhost:8001/'),
+    ],
+
 ];

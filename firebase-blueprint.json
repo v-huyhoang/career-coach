@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "reports": {
+      "title": "Báo cáo lừa đảo",
+      "description": "Danh sách các phản ánh vi phạm từ người dùng",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "raw_content": { "type": "string" },
+        "channel": { "type": "string" },
+        "reported_phone": { "type": "string" },
+        "region": { "type": "string" },
+        "gemini_analysis": { "type": "object" },
+        "status": { "type": "string" },
+        "created_at": { "type": "string" }
+      },
+      "required": ["raw_content", "channel", "created_at"]
+    },
+    "alerts": {
+      "title": "Cảnh báo lừa đảo công khai",
+      "description": "Danh sách các phát sóng cảnh báo lừa đảo",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "scam_cluster_id": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "description": { "type": "string" },
+        "scam_type": { "type": "string" },
+        "region": { "type": "string" },
+        "report_count": { "type": "number" },
+        "severity": { "type": "string" },
+        "advice": { "type": "string" },
+        "broadcasted_at": { "type": "string" },
+        "encountered_count": { "type": "number" },
+        "near_miss_count": { "type": "number" },
+        "validation_score": { "type": "number" },
+        "verification_badge": { "type": "object" }
+      },
+      "required": ["title", "scam_type", "severity", "broadcasted_at"]
+    },
+    "blacklist": {
+      "title": "Danh sách đen quốc gia",
+      "description": "Các số điện thoại, tài khoản ngân hàng, link phishing bị liệt vào danh sách đen",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "identifier": { "type": "string" },
+        "title": { "type": "string" },
+        "scam_type": { "type": "string" },
+        "report_count": { "type": "number" },
+        "risk_level": { "type": "string" },
+        "region": { "type": "string" },
+        "first_seen": { "type": "string" },
+        "last_seen": { "type": "string" },
+        "notes": { "type": "string" },
+        "bank_name": { "type": "string" },
+        "account_owner": { "type": "string" },
+        "verification_badge": { "type": "object" }
+      },
+      "required": ["type", "identifier", "title", "scam_type", "risk_level"]
+    },
+    "clusters": {
+      "title": "Cụm lừa đảo",
+      "description": "Gom nhóm các báo cáo trùng kịch bản lừa đảo",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "scam_type": { "type": "string" },
+        "region": { "type": "string" },
+        "similarity_threshold": { "type": "number" },
+        "report_count": { "type": "number" },
+        "reporter_diversity_score": { "type": "number" },
+        "first_reported_at": { "type": "string" },
+        "last_reported_at": { "type": "string" },
+        "severity": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["scam_type", "report_count", "severity"]
+    }
+  }
+}
