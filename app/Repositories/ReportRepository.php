@@ -17,7 +17,7 @@ class ReportRepository
         return Report::find($id);
     }
 
-    public function updateAnalysis(Report $report, array $analysis, string $qdrantPointId, string $status = 'processed'): bool
+    public function updateAnalysis(Report $report, array $analysis, ?string $qdrantPointId, string $status = 'processed'): bool
     {
         return $report->update([
             'gemini_analysis' => $analysis,

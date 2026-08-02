@@ -65,6 +65,12 @@ export interface AlertItem {
   verification_badge?: VerificationBadge;
 }
 
+export interface AlertTrendPoint {
+  date: string;
+  count: number;
+  critical_count: number;
+}
+
 export type BlacklistCategory = 'phone' | 'bank_account' | 'phishing_link';
 
 export interface BlacklistItem {

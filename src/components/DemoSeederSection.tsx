@@ -1,8 +1,15 @@
 import React, { useState } from 'react';
 import { Sparkles, Play, CheckCircle2, AlertOctagon } from 'lucide-react';
+import { AlertItem } from '../types';
 
 interface DemoSeederSectionProps {
-  onDemoSeeded: () => void;
+  onDemoSeeded: (alert: AlertItem) => void;
+}
+
+interface DemoSeedResult {
+  inserted: number;
+  cluster_id: string;
+  alert: AlertItem;
 }
 
 export const DemoSeederSection: React.FC<DemoSeederSectionProps> = ({ onDemoSeeded }) => {
@@ -10,7 +17,7 @@ export const DemoSeederSection: React.FC<DemoSeederSectionProps> = ({ onDemoSeed
   const [count, setCount] = useState(12);
   const [region, setRegion] = useState('TP.HCM');
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ inserted: number; cluster_id: string } | null>(null);
+  const [result, setResult] = useState<DemoSeedResult | null>(null);
 
   const handleSeed = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,8 +36,12 @@ export const DemoSeederSection: React.FC<DemoSeederSectionProps> = ({ onDemoSeed
         throw new Error(data.error?.message || 'Có lỗi khi seed dữ liệu demo');
       }
 
+      if (!data.alert) {
+        throw new Error('API không trả về cảnh báo vừa tạo');
+      }
+
       setResult(data);
-      onDemoSeeded();
+      onDemoSeeded(data.alert);
     } catch (err: any) {
       alert(err.message || 'Lỗi seed dữ liệu');
     } finally {

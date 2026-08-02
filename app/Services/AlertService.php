@@ -24,4 +24,14 @@ class AlertService
     {
         return $this->alertRepository->findById($id);
     }
+
+    public function getSevenDayTrends(?string $region = null): array
+    {
+        return $this->alertRepository->getSevenDayTrends($region);
+    }
+
+    public function recordFeedback(string $id, string $type): ?Alert
+    {
+        return $this->alertRepository->recordFeedback($id, $type);
+    }
 }

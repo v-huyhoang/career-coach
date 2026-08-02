@@ -1,11 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { AlertTriangle, MapPin, Users, ShieldAlert, CheckCircle, ShieldCheck, Hand, AlertOctagon, TrendingUp, Filter, Search, X, SlidersHorizontal } from 'lucide-react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import { AlertItem, SeverityLevel } from '../types';
+import { AlertItem, AlertTrendPoint, SeverityLevel } from '../types';
 import { VerificationBadgeTag } from './VerificationBadgeTag';
 
 interface AlertsDashboardProps {
   alerts: AlertItem[];
+  trends: AlertTrendPoint[];
   selectedRegion: string;
   setSelectedRegion: (region: string) => void;
   onSelectAlert: (alert: AlertItem) => void;
@@ -65,6 +66,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
 export const AlertsDashboard: React.FC<AlertsDashboardProps> = ({
   alerts,
+  trends,
   selectedRegion,
   setSelectedRegion,
   onSelectAlert,
@@ -104,37 +106,15 @@ export const AlertsDashboard: React.FC<AlertsDashboardProps> = ({
     });
   }, [alerts, selectedSeverity, searchQuery]);
 
-  const chartData = useMemo(() => {
-    const days: { date: string; fullDate: string; count: number; criticalCount: number }[] = [];
-    const today = new Date();
-
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(today.getDate() - i);
-      const dayStr = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}`;
-      const isoDateStr = d.toISOString().slice(0, 10);
-
-      let count = 0;
-      alerts.forEach((item) => {
-        if (item.created_at && item.created_at.slice(0, 10) === isoDateStr) {
-          count += item.report_count || 1;
-        }
-      });
-
-      const baselines = [18, 25, 21, 38, 31, 46, 42];
-      const baseValue = baselines[6 - i] || 20;
-      const totalCount = count > 0 ? count + Math.floor(baseValue / 2) : baseValue;
-
-      days.push({
-        date: dayStr,
-        fullDate: d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' }),
-        count: totalCount,
-        criticalCount: Math.max(2, Math.floor(totalCount * 0.35)),
-      });
-    }
-
-    return days;
-  }, [alerts]);
+  const chartData = useMemo(() => trends.map((point) => {
+    const date = new Date(`${point.date}T00:00:00`);
+    return {
+      date: date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }),
+      fullDate: date.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' }),
+      count: point.count,
+      criticalCount: point.critical_count,
+    };
+  }), [trends]);
 
   const total7DayReports = useMemo(
     () => chartData.reduce((acc, curr) => acc + curr.count, 0),
@@ -235,21 +215,20 @@ export const AlertsDashboard: React.FC<AlertsDashboardProps> = ({
         </div>
 
         {/* Region Filter */}
-        <div id="alerts-region-filters" className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-          {regions.map((reg) => (
-            <button
-              key={reg}
-              id={`region-filter-${reg.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}
-              onClick={() => setSelectedRegion(reg === 'Tất cả' ? '' : reg)}
-              className={`text-xs px-3 py-1.5 rounded-lg border font-medium transition-colors whitespace-nowrap ${
-                (reg === 'Tất cả' && !selectedRegion) || selectedRegion === reg
-                  ? 'bg-emerald-500 text-slate-950 font-bold border-emerald-400'
-                  : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
-              }`}
-            >
-              {reg}
-            </button>
-          ))}
+        <div id="alerts-region-filters" className="w-full sm:w-44 shrink-0">
+          <label htmlFor="alerts-region-select" className="sr-only">Lọc theo khu vực</label>
+          <select
+            id="alerts-region-select"
+            value={selectedRegion}
+            onChange={(event) => setSelectedRegion(event.target.value)}
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-200 outline-none transition-colors focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+          >
+            {regions.map((region) => (
+              <option key={region} value={region === 'Tất cả' ? '' : region}>
+                {region}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -319,8 +298,7 @@ export const AlertsDashboard: React.FC<AlertsDashboardProps> = ({
         </div>
 
         {/* Filter Summary & Clear Button */}
-        {isFilteringActive && (
-          <div className="flex items-center justify-between pt-2 border-t border-slate-800/60 text-xs text-slate-400">
+        <div className="flex items-center justify-between pt-2 border-t border-slate-800/60 text-xs text-slate-400">
             <div>
               Hiển thị <span className="text-emerald-400 font-bold font-mono">{filteredAlerts.length}</span> / {alerts.length} cảnh báo
               {selectedSeverity !== 'all' && (
@@ -338,12 +316,12 @@ export const AlertsDashboard: React.FC<AlertsDashboardProps> = ({
             <button
               id="reset-alerts-filters-btn"
               onClick={clearAllFilters}
-              className="text-xs text-rose-400 hover:text-rose-300 font-medium flex items-center gap-1 hover:underline"
+              disabled={!isFilteringActive}
+              className="text-xs text-rose-400 hover:text-rose-300 font-medium flex items-center gap-1 hover:underline disabled:text-slate-600 disabled:no-underline disabled:cursor-not-allowed"
             >
               <X className="w-3.5 h-3.5" /> Đặt lại bộ lọc
             </button>
           </div>
-        )}
       </div>
 
       {/* 7-Day Trend Line Chart Section */}

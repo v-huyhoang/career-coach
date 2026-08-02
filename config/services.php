@@ -39,4 +39,17 @@ return [
         'url' => env('PDF_WORKER_URL', 'http://localhost:8001/'),
     ],
 
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/models'),
+        'text_model' => env('GEMINI_TEXT_MODEL', 'gemini-2.0-flash'),
+        'embedding_model' => env('GEMINI_EMBEDDING_MODEL', 'text-embedding-004'),
+    ],
+
+    'qdrant' => [
+        'host' => env('QDRANT_HOST', 'http://localhost:6333'),
+        'collection' => env('QDRANT_COLLECTION', 'scam_reports'),
+        'api_key' => env('QDRANT_API_KEY'),
+    ],
+
 ];

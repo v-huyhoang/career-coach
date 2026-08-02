@@ -1,9 +1,10 @@
 import { IDataRepository } from './IDataRepository';
-import { ScamReport, AlertItem, BlacklistItem, CheckNumberResponse } from '../../types';
+import { ScamReport, AlertItem, AlertTrendPoint, BlacklistItem, CheckNumberResponse } from '../../types';
+import { echo } from '../realtime';
 
 export class ApiRepository implements IDataRepository {
   getProviderName(): string {
-    return 'Firebase Firestore (via Express Backend Repository)';
+    return 'Supabase PostgreSQL (via Laravel API)';
   }
 
   async seedInitialData(): Promise<{ reportsCount: number; alertsCount: number; blacklistCount: number }> {
@@ -17,27 +18,28 @@ export class ApiRepository implements IDataRepository {
     return data.alerts || [];
   }
 
+  async getAlertTrends(params?: { region?: string }): Promise<AlertTrendPoint[]> {
+    const query = params?.region ? `?region=${encodeURIComponent(params.region)}` : '';
+    const res = await fetch(`/api/alerts/trends${query}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'Lỗi tải thống kê cảnh báo');
+    return data.trends || [];
+  }
+
   subscribeAlerts(
     callback: (alerts: AlertItem[]) => void,
     params?: { region?: string; limit?: number }
   ): () => void {
-    const eventSource = new EventSource('/api/alerts/stream');
-    
-    // Initial fetch
-    this.getAlerts(params).then(callback);
-
+    const channel = echo.channel('scam-alerts');
     const handleEvent = () => {
       this.getAlerts(params).then(callback);
     };
-
-    eventSource.addEventListener('ScamAlertBroadcast', handleEvent);
-    eventSource.onerror = (err) => {
-      console.warn('Realtime SSE stream warning:', err);
-    };
+    channel.listen('.ScamAlertBroadcast', handleEvent);
+    this.getAlerts(params).then(callback).catch(console.error);
 
     return () => {
-      eventSource.removeEventListener('ScamAlertBroadcast', handleEvent);
-      eventSource.close();
+      channel.stopListening('.ScamAlertBroadcast', handleEvent);
+      echo.leaveChannel('scam-alerts');
     };
   }
 

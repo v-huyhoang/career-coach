@@ -6,26 +6,30 @@ import { AlertsDashboard } from './components/AlertsDashboard';
 import { AlertDetailModal } from './components/AlertDetailModal';
 import { DemoSeederSection } from './components/DemoSeederSection';
 import { BlacklistSection } from './components/BlacklistSection';
-import { AlertItem } from './types';
+import { AlertItem, AlertTrendPoint } from './types';
 import { dataRepository } from './services/db';
-import { ShieldAlert, X, Database } from 'lucide-react';
+import { ShieldAlert, X } from 'lucide-react';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'check' | 'report' | 'alerts' | 'blacklist' | 'demo'>('check');
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [alertTrends, setAlertTrends] = useState<AlertTrendPoint[]>([]);
   const [selectedRegion, setSelectedRegion] = useState('');
   const [selectedAlert, setSelectedAlert] = useState<AlertItem | null>(null);
   const [loadingAlerts, setLoadingAlerts] = useState(false);
-  const [isRealtimeConnected, setIsRealtimeConnected] = useState(false);
   const [toastAlert, setToastAlert] = useState<AlertItem | null>(null);
   const [prefillPhone, setPrefillPhone] = useState('');
 
-  // Fetch alerts using active Data Repository (Firestore / Supabase / Mock)
+  // Fetch alerts through the Laravel API repository.
   const fetchAlerts = async () => {
     setLoadingAlerts(true);
     try {
-      const data = await dataRepository.getAlerts({ region: selectedRegion });
+      const [data, trends] = await Promise.all([
+        dataRepository.getAlerts({ region: selectedRegion }),
+        dataRepository.getAlertTrends({ region: selectedRegion }),
+      ]);
       setAlerts(data);
+      setAlertTrends(trends);
     } catch (err) {
       console.error('Failed to fetch alerts from data repository:', err);
     } finally {
@@ -39,20 +43,18 @@ export default function App() {
 
   // Subscribe to real-time alerts via Data Repository snapshot / SSE
   useEffect(() => {
-    setIsRealtimeConnected(true);
     const unsubscribe = dataRepository.subscribeAlerts(
       (updatedAlerts) => {
         setAlerts((prev) => {
           // Detect newly arrived alert for Toast notice
-          if (updatedAlerts.length > prev.length && prev.length > 0) {
-            const newest = updatedAlerts[0];
-            if (newest && !prev.find((a) => a.id === newest.id)) {
-              setToastAlert(newest);
-              setTimeout(() => setToastAlert(null), 6000);
-            }
+          const newest = updatedAlerts.find((alert) => !prev.some((current) => current.id === alert.id));
+          if (newest && prev.length > 0) {
+            setToastAlert(newest);
+            setTimeout(() => setToastAlert(null), 6000);
           }
           return updatedAlerts;
         });
+        dataRepository.getAlertTrends({ region: selectedRegion }).then(setAlertTrends).catch(console.error);
       },
       { region: selectedRegion }
     );
@@ -104,7 +106,6 @@ export default function App() {
       <Header
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        isRealtimeConnected={isRealtimeConnected}
         alertCount={alerts.length}
       />
 
@@ -120,6 +121,7 @@ export default function App() {
         {activeTab === 'alerts' && (
           <AlertsDashboard
             alerts={alerts}
+            trends={alertTrends}
             selectedRegion={selectedRegion}
             setSelectedRegion={setSelectedRegion}
             onSelectAlert={(alert) => setSelectedAlert(alert)}
@@ -151,8 +153,13 @@ export default function App() {
 
         {activeTab === 'demo' && (
           <DemoSeederSection
-            onDemoSeeded={() => {
-              fetchAlerts();
+            onDemoSeeded={(newAlert) => {
+              setSelectedRegion('');
+              setAlerts((current) => [newAlert, ...current.filter((alert) => alert.id !== newAlert.id)]);
+              setToastAlert(newAlert);
+              dataRepository.getAlertTrends().then(setAlertTrends).catch(console.error);
+              setTimeout(() => setToastAlert(null), 6000);
+              setActiveTab('alerts');
             }}
           />
         )}
@@ -169,10 +176,7 @@ export default function App() {
       <footer className="border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500">
         <div className="max-w-4xl mx-auto px-4 space-y-1">
           <p className="font-semibold text-slate-400">Dự án Mạng lưới Cảnh báo Lừa đảo Thời gian thực — AI Riser Vietnam 2026</p>
-          <p className="text-emerald-400 font-mono text-[11px] flex items-center justify-center gap-1.5">
-            <Database className="w-3.5 h-3.5" /> Active Repository: <strong>{dataRepository.getProviderName()}</strong> (Chuyển đổi Supabase/Cloud SQL trong 1 dòng code tại <code>src/services/db/index.ts</code>)
-          </p>
-          <p className="text-slate-600">Tech Stack: Repository-Service Pattern, Firebase Firestore, Express Node, Gemini Vision AI, Reverb Realtime</p>
+          <p className="text-slate-600">Tech Stack: Laravel, Supabase PostgreSQL, Gemini Vision AI, Reverb Realtime</p>
         </div>
       </footer>
     </div>

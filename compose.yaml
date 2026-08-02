@@ -1,0 +1,73 @@
+services:
+  app:
+    build:
+      context: .
+      target: development
+    env_file:
+      - .env
+    environment:
+      REVERB_HOST: reverb
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/var/www/html
+      - vendor:/var/www/html/vendor
+    depends_on:
+      dependencies:
+        condition: service_completed_successfully
+
+  dependencies:
+    image: composer:2
+    working_dir: /app
+    command: composer install --no-interaction --prefer-dist
+    volumes:
+      - .:/app
+      - vendor:/app/vendor
+
+  queue:
+    build:
+      context: .
+      target: development
+    command: php artisan queue:listen --tries=3 --timeout=90
+    env_file:
+      - .env
+    environment:
+      REVERB_HOST: reverb
+    volumes:
+      - .:/var/www/html
+      - vendor:/var/www/html/vendor
+    depends_on:
+      dependencies:
+        condition: service_completed_successfully
+
+  reverb:
+    build:
+      context: .
+      target: development
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/var/www/html
+      - vendor:/var/www/html/vendor
+    depends_on:
+      dependencies:
+        condition: service_completed_successfully
+
+  vite:
+    image: node:22-bookworm-slim
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    env_file:
+      - .env
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+
+volumes:
+  vendor:
+  node_modules:

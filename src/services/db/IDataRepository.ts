@@ -1,9 +1,9 @@
-import { ScamReport, AlertItem, BlacklistItem, CheckNumberResponse } from '../../types';
+import { ScamReport, AlertItem, AlertTrendPoint, BlacklistItem, CheckNumberResponse } from '../../types';
 
 export interface IDataRepository {
   /**
    * Returns the human-readable name of the active database provider.
-   * Example: "Firebase Firestore", "Supabase DB", "Mock Local DB"
+   * Example: "Supabase PostgreSQL (via Laravel API)"
    */
   getProviderName(): string;
 
@@ -12,8 +12,10 @@ export interface IDataRepository {
    */
   getAlerts(params?: { region?: string; limit?: number }): Promise<AlertItem[]>;
 
+  getAlertTrends(params?: { region?: string }): Promise<AlertTrendPoint[]>;
+
   /**
-   * Realtime subscription for scam alerts stream (SSE / Firestore Snapshot)
+   * Realtime subscription for scam alerts through Laravel Reverb.
    * @returns Unsubscribe function
    */
   subscribeAlerts(

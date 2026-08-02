@@ -141,7 +141,7 @@ export const BlacklistSection: React.FC<BlacklistSectionProps> = ({ onGoToCheck,
         {/* Filter Controls & Search */}
         <div className="mt-6 flex flex-col sm:flex-row gap-3 items-center justify-between">
           {/* Category Tabs */}
-          <div id="blacklist-category-tabs" className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
+          <div id="blacklist-category-tabs" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth overscroll-x-contain w-full sm:w-auto pb-1 sm:pb-0">
             {[
               { id: 'all', label: 'Tất cả' },
               { id: 'phone', label: 'Số điện thoại', icon: Phone },

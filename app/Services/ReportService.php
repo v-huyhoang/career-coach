@@ -2,19 +2,22 @@
 
 namespace App\Services;
 
+use App\Events\ScamAlertBroadcast;
 use App\Jobs\AnalyzeReportJob;
+use App\Models\BlacklistItem;
 use App\Models\Report;
-use App\Models\ScamCluster;
-use App\Repositories\ReportRepository;
-use App\Repositories\ClusterRepository;
 use App\Repositories\AlertRepository;
-use Illuminate\Support\Str;
+use App\Repositories\ClusterRepository;
+use App\Repositories\ReportRepository;
 
 class ReportService
 {
     protected ReportRepository $reportRepository;
+
     protected ClusterRepository $clusterRepository;
+
     protected AlertRepository $alertRepository;
+
     protected GeminiAnalysisService $geminiService;
 
     public function __construct(
@@ -123,7 +126,7 @@ class ReportService
 
         for ($i = 0; $i < $count; $i++) {
             $report = $this->reportRepository->create([
-                'raw_content' => $sampleContent . " (Báo cáo demo #{$i})",
+                'raw_content' => $sampleContent." (Báo cáo demo #{$i})",
                 'channel' => $i % 2 === 0 ? 'sms' : 'call',
                 'reported_phone' => $demoPhone,
                 'region' => $region,
@@ -141,7 +144,7 @@ class ReportService
         }
 
         // Tạo alert tương ứng
-        $this->alertRepository->create([
+        $alert = $this->alertRepository->create([
             'scam_cluster_id' => $cluster->id,
             'title' => "Cảnh báo: {$scamType} lan truyền tại {$region}",
             'message' => "Phát hiện mẫu tin nhắn/cuộc gọi {$scamType}, tăng {$count} báo cáo trong vòng vài phút tại khu vực {$region}.",
@@ -154,9 +157,26 @@ class ReportService
             'broadcasted_at' => now(),
         ]);
 
+        broadcast(new ScamAlertBroadcast($alert));
+
+        BlacklistItem::updateOrCreate(
+            ['type' => 'phone', 'identifier' => $demoPhone],
+            [
+                'title' => "Số điện thoại liên quan {$scamType}",
+                'scam_type' => $scamType,
+                'report_count' => $count,
+                'risk_level' => 'critical',
+                'region' => $region,
+                'first_seen' => now()->subMinutes(10),
+                'last_seen' => now(),
+                'notes' => 'Dữ liệu mô phỏng được tạo từ màn hình demo local.',
+            ],
+        );
+
         return [
             'inserted' => $count,
             'cluster_id' => $cluster->id,
+            'alert' => $alert->toApiArray(),
         ];
     }
 }

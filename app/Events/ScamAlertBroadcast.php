@@ -29,14 +29,11 @@ class ScamAlertBroadcast implements ShouldBroadcastNow
 
     public function broadcastWith(): array
     {
-        return [
-            'id' => $this->alert->id,
-            'title' => $this->alert->title,
-            'scam_type' => $this->alert->scam_type,
-            'region' => $this->alert->region,
-            'report_count' => $this->alert->report_count,
-            'severity' => $this->alert->severity,
-            'broadcasted_at' => $this->alert->broadcasted_at?->toIso8601String(),
-        ];
+        return $this->alert->toApiArray();
+    }
+
+    public function broadcastAs(): string
+    {
+        return 'ScamAlertBroadcast';
     }
 }

@@ -1,42 +1,39 @@
 # Agent Instructions
 
-## Package Manager
-- Use **Bun**; `bun.lock` is authoritative.
-- Install: `bun install`
-- Develop: `bun run dev`
-- Validate: `bun run lint`
-- Production build: `bun run build`
+## Package Managers
+- PHP: **Composer** — `composer install`, `composer run dev`, `composer test`.
+- JavaScript: **npm** — `npm.cmd install`, `npm.cmd run dev`, `npm.cmd run lint`, `npm.cmd run build`.
+- `composer.lock` and `package-lock.json` are authoritative; do not create another lockfile.
 
 ## File-Scoped Commands
 | Task | Command |
 |---|---|
-| Inspect references | `rg "symbol" src server server.ts` |
-| Typecheck | No reliable file-scoped command; use `bun run lint` |
-| Tests | No test runner is configured |
+| PHP syntax | `php -l path/to/file.php` |
+| PHP test | `php artisan test --filter=TestName` |
+| Typecheck | No reliable file scope; use `npm.cmd run lint` |
 
 ## Architecture
-- The runnable app is React 19/Vite in `src/` plus Express in `server.ts`.
-- Shared domain types live in `src/types.ts`.
-- Browser data access goes through `src/services/db/IDataRepository.ts` and `ApiRepository.ts`; components must not query Firestore directly.
-- Express routes use `serverDataRepository` from `server/db/index.ts`; keep provider-specific persistence behind `IServerDataRepository`.
-- Preserve `/api` response shapes, SSE event name `ScamAlertBroadcast`, and unsubscribe cleanup when changing realtime behavior.
-- `app/`, `routes/`, and `database/` are a Laravel architecture prototype, not a runnable backend in this repository; there is no `composer.json` or `artisan`.
-- Treat `LARAVEL_FIREBASE_REPOSITORY_GUIDE.md` as reference material, not runtime configuration.
+- Laravel 12 is the only backend and serves the React 19/Vite SPA from `src/`.
+- Browser data access goes through `src/services/db/ApiRepository.ts`; never connect directly to Supabase.
+- Supabase PostgreSQL is accessed through Eloquent repositories/services; keep credentials server-side.
+- Laravel Reverb broadcasts public `ScamAlertBroadcast` events on channel `scam-alerts`.
+- Report analysis runs through queued jobs; Gemini and Qdrant outages must degrade safely.
+- Shared frontend contracts live in `src/types.ts`; preserve existing `/api` response shapes.
 
 ## Key Conventions
-- Follow nearby TypeScript/React patterns and the aliases in `tsconfig.json`/`vite.config.ts`; do not duplicate formatting rules here.
-- Update repository interfaces, implementations, API handlers, and shared types together when contracts change.
-- Keep secrets server-side. Never expose `GEMINI_API_KEY` or credentials in `src/`, responses, logs, or committed files.
-- Keep Firestore database selection compatible with `firebase-applet-config.json`.
-- Validate request input and preserve rate limiting on report, lookup, and screenshot-analysis endpoints.
-- Do not alter the `DISABLE_HMR` behavior in `vite.config.ts` without an explicit requirement.
-- Preserve Vietnamese product copy and UTF-8 encoding; do not introduce mojibake.
+- Add schema changes as new migrations; never edit migrations already applied to Supabase.
+- Update models, repositories/services, controllers, frontend types, and tests together when contracts change.
+- Seed/demo endpoints must remain unavailable outside `local` and `testing`.
+- Validate uploads, identifiers, enums, and pagination at the HTTP boundary.
+- Preserve Vietnamese copy as UTF-8 and do not introduce mojibake.
+- Never expose database passwords, `GEMINI_API_KEY`, Qdrant keys, or Reverb secrets in logs/responses/client bundles.
 
 ## Verification
-- Run `bun run lint` after TypeScript changes.
-- Run `bun run build` for changes affecting bundling, imports, server startup, or production behavior.
-- Manually exercise affected `/api` endpoints and realtime subscribe/unsubscribe flows when no automated test covers them.
-- Do not claim checks passed when Bun, credentials, Firebase, or another required service is unavailable.
+- PHP: `php artisan test`; enable `pdo_sqlite` for the in-memory test database.
+- Frontend: `npm.cmd run lint && npm.cmd run build`.
+- Routes: `php artisan route:list --path=api`.
+- Database: `php artisan migrate:status`; do not use destructive migration commands against Supabase.
+- Realtime: start `php artisan reverb:start` and verify a demo alert reaches the UI without reload.
 
 ## Commit Attribution
 - AI commits MUST include:
